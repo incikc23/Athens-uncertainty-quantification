@@ -1,0 +1,214 @@
+---
+title: "TP2 - ATHENS ENPC04 - Uncertainty Quantification in Numerical Simulations"
+output: pdf_document
+date: "2025-11-17"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(e1071) 
+library(fitdistrplus)
+library(evd)
+library(fExtremes)
+library(ismev)
+```
+
+# Objectives
+
+The objective of this tutorial is to become familiar with the tools provided by R to perform descriptive and inferential statistical analysis. 
+
+## Data loading
+
+We are interested in a statistical analysis of the \textbf{wind speed}. 
+
+We have two samples of size 400. The first one corresponds to the \textbf{maximum} wind values extracted from 400 signals and the second one to the \textbf{average} values extracted from the same signals. These signals are the wind speed measurements for 15 seconds over 25 days, at a rate of one measurement every 1h30. 
+
+These signals are random processes, so the maximum and average values are also \textbf{random}. The data are available in the file `data_wind.dat` (first column for $\mathrm{wind_{max}}$ and second column for $\mathrm{wind_{mean}}$).
+
+- To begin, load the data using the command `read.table()`
+
+```{r}
+data_wind = read.table('data_wind.dat')
+
+# head(data_wind) # to see the beginning of the table
+# dim(data_wind) # to print the dimensions of the table
+# wind_max = data_wind[,1] # premi?re colonne de data_wind
+Ndata = dim(data_wind)[1]
+
+```
+
+## Descriptive statistics
+
+- Load the data of the variable $\mathrm{wind_{max}}$.
+
+```{r}
+x = data_wind[,1]
+```
+
+- Use the `R` descriptive statistics functions to describe this sample (`mean`, `median`, `max`, `min`, `var`, `sd`, `quantile`, `kurtosis`, `skewness`...).
+
+```{r}
+summary(x)
+
+mean(x)
+var(x)
+kurtosis(x)
+skewness(x)
+```
+
+- Use graphical methods to visualize data and complete the analysis (`hist` for a histogram, `ecdf` for the empirical distribution function, `boxplot` for the boxplots,...).
+
+```{r}
+plot(x)
+hist(x)
+plot(ecdf(x))
+boxplot(x)
+```
+
+- Which families of laws could be used in a parametric inference ?
+
+- Load and visualize also the data of the variable $\mathrm{wind_{mean}}$.
+
+## Inferential statistics
+
+We try to fit a parametric law on the sample of $\mathrm{wind_{max}}$ using the library `fitdistrplus`.
+
+- Test several types of laws (normal law, lognormal, gamma, weibull, generalized extreme value distrib. for example): 
+
+1. Estimate the parameters of these distributions by maximum likelihood (functions `fitdist()` and `gev.fit` for gev distribution).
+\indent
+
+2. Estimate the parameters of these laws by the method of moments (function `fitdist()`) 
+
+3. Test graphically the fit of each law. What do you think about it ?
+
+```{r}
+
+# normal
+W_normal_MLE = fitdist(x,distr = "norm", method = "mle")
+W_normal_Moments = fitdist(x,distr = "norm", method = "mme")
+
+# lognormal
+W_lognormal_MLE = fitdist(x,distr = "lnorm", method = "mle")
+W_lognormal_Moments = fitdist(x,distr = "lnorm", method = "mme")
+
+# weibull
+W_weibull_MLE = fitdist(x,distr = "weibull", method = "mle")
+
+# gamma
+W_gamma_MLE = fitdist(x,distr = "gamma",start = list(shape = 1, rate=2) )
+
+# GEVD
+W_gev_MLE = gev.fit( x )
+
+# computation of the CDFs
+cdf_normal = function(x){
+  return(pnorm(x, mean = W_normal_MLE$estimate[1],sd = W_normal_MLE$estimate[2]))}
+cdf_lognormal = function(x){
+  return(plnorm(x, meanlog = W_lognormal_MLE$estimate[1],sdlog = W_lognormal_MLE$estimate[2]))}
+cdf_weibull = function(x){
+  return(pweibull(x, shape = W_weibull_MLE$estimate[1],scale = W_weibull_MLE$estimate[2]))}
+cdf_gamma = function(x){
+  return(pgamma(x, shape = W_gamma_MLE$estimate[1],rate = W_gamma_MLE$estimate[2]))}
+cdf_gev = function(x){
+  return(pgev(x, mu = W_gev_MLE$mle[1], beta = W_gev_MLE$mle[2], xi = W_gev_MLE$mle[3]))}
+
+```
+
+- Complete your analysis by comparing the laws with each other (function `cdfcomp()`). 
+
+```{r}
+cdfcomp( list(W_normal_MLE,W_normal_Moments),legendtext=c('MLE','Moments'))
+
+cdfcomp( list(W_normal_MLE,W_lognormal_MLE,W_gamma_MLE,W_weibull_MLE),legendtext=c('N','LogN','Gamma','Weibull'))
+
+plot(ecdf(x))
+points(x,cdf_gev(x),col="blue")
+```
+
+- Proceed to the kolmogorov-smirnov test and to the Anderson Darling test ( functions `ks.test()` and `ad.test()`). Which law seems to you the most appropriate ?
+
+```{r}
+
+print(ks.test(x,cdf_normal))
+print(ks.test(x,cdf_lognormal))
+print(ks.test(x,cdf_weibull))
+print(ks.test(x,cdf_gamma))
+print(ks.test(x,cdf_gev))
+
+```
+
+### Nonparametric fitting
+
+- Draw the histogram of $\mathrm{wind_{max}}$. We will use the option `prob` so that the histogram represents the empirical probability density of $\mathrm{wind_{max}}$ (and not the frequencies).
+
+- Add the best density estimated at the previsous section.
+
+- Add the density estimated by a kernel method (function `density`). By default, R allows to estimate the bandwidth correctly.
+
+- Add other densities estimated by a kernel method by varying the width of the window with the option `bw`. 
+
+```{r}
+pdf_gev = function(x){
+  return(as.numeric(dgev(x, mu = W_gev_MLE$mle[1], beta = W_gev_MLE$mle[2], xi = W_gev_MLE$mle[3])))}
+xx = seq(10,40,len=100)
+
+hist(x,freq = FALSE)
+lines(xx,pdf_gev(xx),col="red")
+lines(density(x),col="blue")
+
+lines(density(x,bw = 1),col="green")
+lines(density(x,bw = 10),col="green")
+lines(density(x,bw = 0.1),col="green")
+
+```
+
+### Uncertainty quantification
+
+In parametric estimation of the laws, the coefficients are estimated, and the MLE estimation routines return a covariance matrix in addition to the mean estimate. The objective of this part is to exploit this returned uncertainty in order to characterize the influence of the variability of the parameters on the estimation of the laws.
+
+- To begin, write a function `sampleNorm` allowing to generate Gaussian vectors of given mean and covariance. 
+
+```{r}
+sampleNorm <- function(n,mu,Cov){
+  d = length(mu)
+  if(d==1){
+    return(dnorm(n,mu,sqrt(Cov)))
+  } else{
+    L = chol(Cov)
+    return( matrix(rep(mu,n),nrow =d) + L %*% matrix(rnorm(d*n),ncol=n) )
+  }
+}
+```
+
+- Using the asymptotic Gaussian approximation of MLE, generate iid draws of the parameters of the Gaussian and gev laws. 
+
+- Compute for each of these draws the associated CDFs.
+
+- Plot on the same graph the empirical approximation of the CDF of $\text{wind}_{\text{max}}$, as well as the envelopes of the CDFs obtained. Comment.
+
+```{r}
+n = 100
+xx = seq(10,40,len=100)
+
+# generation of iid realizations of the CDF parameters using the normal asymptotic behavior
+param_norm = sampleNorm(n,mu=W_normal_MLE$estimate,Cov = W_normal_MLE$vcov)
+param_gev = sampleNorm(n,mu=W_gev_MLE$mle,Cov = W_gev_MLE$cov)
+
+family_cdf_norm = matrix(0,length(xx),n)
+family_cdf_gev = matrix(0,length(xx),n)
+for(i in 1:n){
+  family_cdf_norm[,i] = pnorm(xx,mean = param_norm[1,i], sd = param_norm[2,i])
+  family_cdf_gev[,i] = as.numeric(pgev(xx, mu = param_gev[1,i], beta = param_gev[2,i], xi = param_gev[3,i]))
+}
+
+plot(ecdf(x))
+lines(xx,apply(family_cdf_norm,1,min),col="blue")
+lines(xx,apply(family_cdf_norm,1,max),col="blue")
+lines(xx,apply(family_cdf_gev,1,min),col="red")
+lines(xx,apply(family_cdf_gev,1,max),col="red")
+
+```
+
+## Do the same with  $\mathrm{wind_{mean}}$. Was it possible to anticipate the results ? 
+ 

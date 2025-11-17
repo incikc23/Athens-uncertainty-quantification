@@ -1,0 +1,210 @@
+---
+title: "TP1 - ATHENS ENPC04 - Uncertainty Quantification in Numerical Simulations"
+output: pdf_document
+date: "2025-11-17"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Objectives
+
+The objective of this practical training is, on the one hand, to become familiar with the R software, and on the other hand, to manipulate preliminary descriptive and inferential statistics tools that will be presented in class.
+
+Some useful R functions are summarized in the last part of this document. Do not hesitate to consult them.
+
+This file is to be edited and completed by the appropriate commands.
+
+## Basic instructions
+
+A variable can be declared using the operators `=` or `<-`.
+
+The symbol `;` allows to put several instructions on the same line (without being advised in practice).
+
+It is not necessary to use a symbol to end a line.
+
+```{r}
+a<-1
+b=2; a+b
+```
+
+Here is how to print a nice result.
+
+```{r}
+print(paste("a is equal to",a,"and b is equal to",b,"so a+b is equal to",a+b))
+```
+
+The list of all declared variables is provided by the command `ls()`.
+
+```{r}
+ls()
+```
+
+It is often useful to remove all the declared varables, at the beginning of a script for example.
+
+```{r}
+rm(list=ls()) # Removes all existing variables
+# a
+```
+
+## Creation and manipulation of vectors and matrices
+
+-   Create the following vectors : $x_0$ consisting of the sequence of integers from 1 to 5 (function `seq()` ) and $x_1$ containing twice the value of $2.3$, then three times that of $2.3^2$ (functions `c()` and `rep()`).
+
+```{r}
+# x0 =
+# x1 = 
+
+```
+
+-   Extract from the vector $x_0$ : its third coordinate, all its coordinates except the third one, then simultaneously the first and fifth coordinates.
+
+```{r}
+# x[i]				            # extraction of element i of x   
+# x[c(i,j,k)]			        # extraction of elements i, j, k of x 
+# x[-i] (x[-c(i,j,k)])		# removal of the element i of x   
+
+x0[3]
+x0[-3]
+x0[c(1,5)]
+
+-   Create the matrix $Z$ made up of $x_0$ on the first line and $x_1$ on the second (function `rbind()` ).
+
+```{r}
+# M[i,j]		            # extraction of element (i,j) of M
+# M[i,] ; (M[,c(j,k)]) 	# extraction of line i (of columns j and k) of M
+# M[-i,]		            # removal of line i of M   
+
+```
+
+-   Display the first row of $Z$, then its second and third columns (simultaneously).
+
+```{r}
+# Put your code here!
+```
+
+-   Concatenate two matrices $Z$ to obtain a matrix of size $2$ (function `cbind()`).
+
+```{r}
+# Put your code here!
+```
+
+-   Construct a vector $x$ of size 50 containing values between -6 and 4 (function `seq()`).
+
+```{r}
+# Put your code here!
+```
+
+-   Construct the vector $y$ whose coordinates are: $y_i = \sin(x_i)^2+sqrt{\vert x_i-3 \vert }; i=1\ldots 50$
+
+```{r}
+# Put your code here!
+```
+
+-   Draw the cloud of points $(x_i,y_i)$ for $i=1 \ldots 50$ (function `plot()`). Add the curve passing through the points $(x_i,y_i)$ for $i=1 \ldots n$ (function `lines()`).
+
+```{r}
+# Put your code here!
+```
+
+-   Compute $\sum_{i=1}^{50} x_i y_i$ (function `sum()`).
+
+```{r}
+# Put your code here!
+```
+
+## Probabilities
+
+-   Simulate 100 realizations of a uniform distribution on $[-1, 1]$ and of a normal distribution $\mathcal{N}(-1,0.8)$.
+
+```{r}
+# runif(35,min=0,max=1)   # random generation of 35 ind. realizations of law U(0,1).
+# rnorm(100,mean=2,sd=1)  # random generation of 100 ind. realizations of law N(2,1).   
+```
+
+-   Use the functions R of descriptive statistics to describe these samples.
+
+```{r}
+# ?summary
+
+```
+
+-   Estimate the mean and variance of each sample (functions `mean()` and `var()`). Compare with the theoretical mean and variance of each law from which they come.
+
+```{r}
+# Put your code here!
+```
+
+-   In each case, add tto he histogram of the sample the theoretical probability density (functions `hist()`, `lines()` and `density()`).
+
+```{r}
+# Commands :  hist with option  freq=FALSE,  dnorm,  dunif,  curve with option add=TRUE for overlay. ( help(hist),  help(curve))
+
+```
+
+-   Plot on the same graph the densities of the following Gaussian distributions (functions `curve()` and `dnorm()`): $\mathcal{N}(0,0.5);\mathcal{N}(0,1);\mathcal{N}(0,2);\mathcal{N}(0,3);\mathcal{N}(0,4)$.
+
+## Programming commands
+
+The following command returns a random number uniformly distributed on $[0,1]$.
+
+```{r}
+runif(1)
+```
+
+Here are three functions, which use the commands `if`, `for`, and `while`.
+
+-   What do they do?
+
+```{r}
+Function1 = function(p) { # p must be between 0 and 1
+  U = runif(1)
+  if (U <= p) {
+    return(1)
+  } else {
+    return(0)
+  }
+}
+
+X=Function1(.5)
+X
+```
+
+```{r}
+Function2 = function(n,p) { # n must be an integer, p must be between 0 and 1
+  s = 0
+  for (i in 1:n) {
+    s = s + Function1(p)
+  }
+  return(s)
+}
+
+S=Function2(10,.5)
+S
+```
+
+```{r}
+Function3 = function(p) { # p must be between 0 (strictly) and 1
+  i = 1
+  while(Function1(p)==0) {
+    i=i+1
+  }
+  return(i)
+}
+
+Q=Function3(.01)
+Q
+```
+
+-   Let $Q$ be a random variable generated by the third mystery function for a particular value of $p$. Write a function that generate $N=100$ iid realizations of $Q$ and return an estimate of the mean of $Q$ using them. .
+
+```{r}
+# Put your code here!
+```
+
+-   Superpose the actual value of $\mathbb{E}[Q]$ to your figure, with a different colour.
+
+```{r}
+# Put your code here!
+```
